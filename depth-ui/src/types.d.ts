@@ -1,8 +1,7 @@
 export interface Song {
+  id: number;
   title: string;
   artist: string;
   genre: string;
   rating: number;
-  lyrics_path: string;
-  file_name: string;
 }

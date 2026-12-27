@@ -1,28 +1,30 @@
 import * as React from 'react';
-import { fetchAllSongs, fetchSongLyrics } from '../api';
+import { fetchSongs, fetchSongMetadata, SongMetadata } from '../api';
 import { Song } from '../types.d';
 import './component.css';
 
-export default function SongList({ loadSongData }: { loadSongData: (lyrics: any) => void }) {
-  const [songList, setSongList] = React.useState([]);
+export default function SongList({ loadSongData }: { loadSongData: (song: SongMetadata) => void }) {
+  const [songList, setSongList] = React.useState<Song[]>([]);
 
-  async function loadSong(e: React.MouseEvent, songDetails: Song) {
+  async function loadSong(e: React.MouseEvent, song: Song) {
     e.preventDefault();
-    const lyrics = await fetchSongLyrics(songDetails.lyrics_path);
-    loadSongData(lyrics);
+    const metadata = await fetchSongMetadata(song.id);
+    if (metadata) {
+      loadSongData(metadata);
+    }
   }
 
   React.useEffect(() => {
     const fetchData = async () => {
-      const songs = await fetchAllSongs();
-      setSongList(songs);
+      const page = await fetchSongs();
+      setSongList(page?.songs ?? []);
     };
     fetchData();
   }, []);
 
   return (
     <div className="song-list">
-      {songList?.map((songInfo: any, index: number) => (
+      {songList?.map((songInfo: Song, index: number) => (
         <React.Fragment key={songInfo.id ?? index}>
           <button className="song-button" onClick={e => loadSong(e, songInfo)}>
             "{songInfo.title}" - {songInfo.artist}
