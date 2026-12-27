@@ -1,4 +1,4 @@
-'''
+"""
 Pydantic schemas for the API boundary.
 
 These models give the backend clear types and built-in validation. The
@@ -8,7 +8,7 @@ a known, checked shape.
 
 This module imports only pydantic. It does not import SQLAlchemy, so the
 schemas are testable on their own.
-'''
+"""
 
 from typing import Any, ClassVar, List, Optional
 
@@ -16,7 +16,8 @@ from pydantic import BaseModel, ConfigDict, field_validator
 
 
 class SongSchema(BaseModel):
-    '''A song as returned to clients. Filesystem paths are not included.'''
+    """A song as returned to clients. Filesystem paths are not included."""
+
     model_config = ConfigDict(from_attributes=True)
 
     id: int
@@ -27,12 +28,14 @@ class SongSchema(BaseModel):
 
 
 class SongMetadataSchema(SongSchema):
-    '''A song with its lyrics text, returned by the metadata endpoint.'''
+    """A song with its lyrics text, returned by the metadata endpoint."""
+
     lyrics_data: str
 
 
 class SongPageSchema(BaseModel):
-    '''One page of songs, returned by the list endpoint.'''
+    """One page of songs, returned by the list endpoint."""
+
     songs: List[SongSchema]
     total: int
     limit: int
@@ -40,14 +43,16 @@ class SongPageSchema(BaseModel):
 
 
 class LobbySchema(BaseModel):
-    '''A lobby as returned to clients. The queue holds song ids.'''
+    """A lobby as returned to clients. The queue holds song ids."""
+
     uuid: str
     creation_date: str
     song_queue: List[int]
 
 
 class PaginationParams(BaseModel):
-    '''Query parameters for the list endpoint. Values are clamped.'''
+    """Query parameters for the list endpoint. Values are clamped."""
+
     limit: int = 50
     offset: int = 0
 
@@ -63,17 +68,19 @@ class PaginationParams(BaseModel):
 
 
 class QueueRequest(BaseModel):
-    '''The body of a queue POST. Each entry is a song id.'''
+    """The body of a queue POST. Each entry is a song id."""
+
     songs: List[int]
 
 
 class DepthResponse(BaseModel):
-    '''
+    """
     The envelope for every API response.
 
     `type` is SUCC or ERROR. `message` is a human-readable string. `data`
     holds the payload, which is often one of the schemas above.
-    '''
+    """
+
     SUCC: ClassVar[str] = "SUCCESS"
     ERROR: ClassVar[str] = "ERROR"
 

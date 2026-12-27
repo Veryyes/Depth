@@ -1,0 +1,57 @@
+# Run on every commit after `pre-commit install`.
+# Run on the whole tree with: pre-commit run --all-files
+# Update hook versions with: pre-commit autoupdate
+
+repos:
+  # Common base hooks.
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-merge-conflict
+
+  # Backend: ruff lint + format.
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.8.6
+    hooks:
+      - id: ruff
+        args: [--fix]
+        files: ^backend/
+      - id: ruff-format
+        files: ^backend/
+
+  # Backend: mypy type check.
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v1.14.1
+    hooks:
+      - id: mypy
+        files: ^backend/
+        exclude: ^backend/japanese\.py$
+        additional_dependencies: ["pydantic>=2"]
+
+  # Frontend: Prettier format check (reads depth-ui/.prettierrc.json).
+  - repo: https://github.com/rbubley/mirrors-prettier
+    rev: v3.3.3
+    hooks:
+      - id: prettier
+        files: ^depth-ui/src/.*\.(ts|tsx|js|jsx|css|json)$
+
+  # Frontend: ESLint and tsc use the project's own installed tools.
+  # They need `npm install` in depth-ui/ first; --no-install fails clearly if missing.
+  - repo: local
+    hooks:
+      - id: frontend-eslint
+        name: eslint (depth-ui)
+        language: system
+        entry: bash -c 'cd depth-ui && npx --no-install eslint src --ext .ts,.tsx'
+        pass_filenames: false
+        files: ^depth-ui/src/.*\.(ts|tsx)$
+
+      - id: frontend-tsc
+        name: tsc --noEmit (depth-ui)
+        language: system
+        entry: bash -c 'cd depth-ui && npx --no-install tsc --noEmit'
+        pass_filenames: false
+        files: ^depth-ui/.*\.(ts|tsx)$

@@ -1,8 +1,6 @@
+from Song import Base, SongEntry
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
-from Song import Base
-
-from Song import SongEntry
 
 
 class DbManager:

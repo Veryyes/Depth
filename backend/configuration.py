@@ -1,6 +1,6 @@
+import mmap
 import os
 from pathlib import Path
-import mmap
 
 # This file lives in backend/, so the repo root is one directory up.
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

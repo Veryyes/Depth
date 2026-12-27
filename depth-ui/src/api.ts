@@ -24,7 +24,7 @@ export interface SongMetadata extends Song {
 export async function fetchSongs(limit = 50, offset = 0): Promise<SongPage | undefined> {
   try {
     const response = await axios.get<DepthResponse<SongPage>>('/api/songs', {
-      params: { limit, offset },
+      params: { limit, offset }
     });
     return response.data.data;
   } catch (error) {
