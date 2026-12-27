@@ -37,42 +37,44 @@ class SongQueue:
     Thread Safe Song Queue
     '''
     def __init__(self):
+        # The queue holds song ids (ints), not SongEntry objects, so a lobby's
+        # state stays JSON-serializable (see Lobby.to_dict) and so entries are
+        # re-read from the DB at send time rather than held stale in memory.
         self.queue_lock = RWLock()
         self.queue = list()
-        self.size = 0
 
-    def put(self, song):
+    def put(self, song_id):
         '''
-        Inserts a item to the end of the queue
+        Inserts a song id at the end of the queue
         '''
         self.queue_lock.w_acquire()
-        self.queue.append(song)
+        self.queue.append(song_id)
         self.queue_lock.w_release()
 
     def get(self):
         '''
-        Removes the first item off the queue and returns it
-        :returns: the first item off the queue
+        Removes the first song id off the queue and returns it
+        :returns: the first song id off the queue
         '''
         self.queue_lock.w_acquire()
-        song = self.queue.pop(0)
+        song_id = self.queue.pop(0)
         self.queue_lock.w_release()
 
-        return song
+        return song_id
 
     def peek(self):
         '''
-        Get the first item off the queue without modifying the queue
-        :returns: first item on the queue
+        Get the first song id off the queue without modifying the queue
+        :returns: first song id on the queue
         '''
         self.queue_lock.r_acquire()
-        song = self.queue[0]
+        song_id = self.queue[0]
         self.queue_lock.r_release()
-        return song
+        return song_id
 
     def __len__(self):
         self.queue_lock.r_acquire()
-        size = self.size
+        size = len(self.queue)
         self.queue_lock.r_release()
 
         return size
@@ -133,6 +135,7 @@ class Lobby:
         d = dict()
         d['uuid'] = self.uuid
         d['creation_date'] = str(self.created)
+        # view() returns a list of song ids, which is JSON-serializable
         d['song_queue'] = self.song_queue.view()
 
         return d
