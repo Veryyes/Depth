@@ -28,7 +28,9 @@
   color: #61dafb;
 }
 
-/* Lobby flow screens. Responsive polish is handled in a later change. */
+/* Lobby flow screens. Responsive: usable on phones, readable on a shared
+   big screen. The host typically shares a laptop to a TV; participants join
+   from phones. */
 .screen {
   min-height: 100vh;
   display: flex;
@@ -36,19 +38,28 @@
   align-items: center;
   justify-content: center;
   gap: 16px;
-  padding: 24px;
+  padding: clamp(16px, 4vw, 48px);
+  box-sizing: border-box;
   background-color: #000000;
   color: white;
 }
 
 .title {
   margin: 0;
+  font-size: clamp(1.6rem, 4vw, 3rem);
+  text-align: center;
 }
 
 .button-column {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  width: 100%;
+  max-width: 360px;
+}
+
+.button-column .big-button {
+  width: 100%;
 }
 
 .button-row {
@@ -60,6 +71,7 @@
 .big-button {
   font-size: 1.2rem;
   padding: 14px 28px;
+  min-height: 48px; /* comfortable touch target on phones */
   border: none;
   border-radius: 8px;
   background-color: #61dafb;
@@ -120,7 +132,7 @@
   min-height: 100vh;
   background-color: #000000;
   color: white;
-  padding: 16px;
+  padding: clamp(12px, 3vw, 32px);
   box-sizing: border-box;
 }
 
@@ -128,11 +140,32 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 12px;
+}
+
+.join-code {
+  font-size: clamp(1rem, 2.5vw, 1.5rem);
 }
 
 .join-code strong {
   letter-spacing: 0.2em;
+  font-size: clamp(1.4rem, 5vw, 3rem);
+}
+
+.lobby-body {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+/* On a wide screen (the host's shared display) show participants in a
+   sidebar next to the karaoke area. Phones get a single stacked column. */
+@media (min-width: 800px) {
+  .lobby-body {
+    grid-template-columns: minmax(200px, 260px) 1fr;
+  }
 }
 
 .participants ul {
@@ -150,7 +183,12 @@
 }
 
 .karaoke {
-  margin-top: 16px;
+  min-width: 0; /* let the grid column shrink instead of overflowing */
+}
+
+/* Song list buttons: full width and tappable on phones. */
+.song-button {
+  min-height: 44px;
 }
 
 @keyframes App-logo-spin {
