@@ -1,33 +1,23 @@
 from configuration import DB
-import json
 
 from flask import Blueprint, request, make_response, stream_with_context, abort
+from pydantic import ValidationError
 
 from DbManager import DbManager
+from schemas import (
+    DepthResponse,
+    LobbySchema,
+    PaginationParams,
+    QueueRequest,
+    SongSchema,
+    SongMetadataSchema,
+    SongPageSchema,
+)
 
 api = Blueprint('api', __name__)
 from Lobby import Lobby_Manager
 
-class DepthResponse:
-    SUCC = "SUCCESS"
-    ERROR = "ERROR"
-
-    def __init__(self, type, message="", data=""):
-        self.type = type
-        self.message = message
-        self.data = data
-
-    def to_dict(self):
-        response = dict()
-        response['type'] = self.type
-        response['message'] = self.message
-        response['data'] = self.data
-        return response
-
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
-INVALID_LOBBY_UUID_RES = (DepthResponse(DepthResponse.ERROR, message="Invalid Lobby UUID").to_json(), 400)
+INVALID_LOBBY_UUID_RES = (DepthResponse.err(message="Invalid Lobby UUID").to_json(), 400)
 
 # Lobby Support
 @api.route('/api/lobby/', methods=['POST'])
@@ -44,9 +34,10 @@ def handle_lobby():
         if lobby is None:
             # Return before touching lobby.uuid / set_cookie, which would
             # have raised AttributeError on the None (timeout) path.
-            return DepthResponse(DepthResponse.ERROR, message="Failed to create new lobby. Try again in a few seconds.").to_json(), 500
+            return DepthResponse.err(message="Failed to create new lobby. Try again in a few seconds.").to_json(), 500
 
-        res = DepthResponse(DepthResponse.SUCC, message="Successfully created a lobby", data=lobby.to_dict()).to_json(), 200
+        data = LobbySchema.model_validate(lobby.to_dict()).model_dump()
+        res = DepthResponse.ok(message="Successfully created a lobby", data=data).to_json(), 200
         resp = make_response(res)
         resp.set_cookie('lobby_token', lobby.uuid)
         return resp
@@ -55,7 +46,7 @@ def handle_lobby():
 
 # TODO Test
 @api.route('/api/lobby/<string:lobby_uuid>')
-def join_lobby(lobby_uuid): 
+def join_lobby(lobby_uuid):
     '''
     "Joins" the lobby. i.e. sets the lobby_token cookie to the lobby uuid so future API requests are accepted
     '''
@@ -63,7 +54,8 @@ def join_lobby(lobby_uuid):
     if lobby is None:
         return INVALID_LOBBY_UUID_RES
 
-    res = DepthResponse(DepthResponse.SUCC, data=lobby.to_dict()).to_json(), 200
+    data = LobbySchema.model_validate(lobby.to_dict()).model_dump()
+    res = DepthResponse.ok(data=data).to_json(), 200
     resp = make_response(res)
     resp.set_cookie('lobby_token', lobby.uuid)
     return resp
@@ -78,27 +70,28 @@ def song_queue():
         return INVALID_LOBBY_UUID_RES
 
     if request.method == 'GET': # TODO Test
-        queue = lobby.song_queue.view()
         with DbManager(DB) as db:
-            queue = [db.get_song_by_id(song_id).to_dict() for song_id in queue]
-        
-        return DepthResponse(DepthResponse.SUCC, data=queue).to_json(), 200
+            songs = []
+            for song_id in lobby.song_queue.view():
+                song = db.get_song_by_id(song_id)
+                if song is not None:
+                    songs.append(SongSchema.model_validate(song.to_dict()).model_dump())
+
+        return DepthResponse.ok(data=songs).to_json(), 200
 
     elif request.method == 'POST': # TODO Test
-        # Accepts one or more `songs` form fields, each a song id.
-        song_ids = request.form.getlist('songs')
-        if not song_ids:
-            return DepthResponse(DepthResponse.ERROR, message="No songs provided").to_json(), 400
+        # Body is JSON: {"songs": [<id>, ...]}. Pydantic checks the shape.
+        try:
+            payload = QueueRequest.model_validate(request.get_json(silent=True) or {})
+        except ValidationError as err:
+            return DepthResponse.err(message="Invalid queue request", data=err.errors(include_url=False)).to_json(), 400
+
+        if not payload.songs:
+            return DepthResponse.err(message="No songs provided").to_json(), 400
 
         errors = []
         with DbManager(DB) as db:
-            for raw_id in song_ids:
-                try:
-                    song_id = int(raw_id)
-                except (TypeError, ValueError):
-                    errors.append(raw_id)
-                    continue
-
+            for song_id in payload.songs:
                 song = db.get_song_by_id(song_id)
                 if song is None:
                     errors.append(song_id)
@@ -106,21 +99,18 @@ def song_queue():
                     # Queue the id, not the ORM object (see SongQueue contract).
                     lobby.song_queue.put(song_id)
 
-        if len(errors) == len(song_ids):
-            return DepthResponse(DepthResponse.ERROR, message="Unable to queue songs", data=errors).to_json(), 400
-        if len(errors) > 0:
-            return DepthResponse(DepthResponse.SUCC, message="Unable to queue some songs", data=errors).to_json(), 200
+        if len(errors) == len(payload.songs):
+            return DepthResponse.err(message="Unable to queue songs", data=errors).to_json(), 400
+        if errors:
+            return DepthResponse.ok(message="Unable to queue some songs", data=errors).to_json(), 200
 
-        return DepthResponse(DepthResponse.SUCC, message="Songs queued").to_json(), 200
+        return DepthResponse.ok(message="Songs queued").to_json(), 200
 
     elif request.method == 'DELETE':
         args = request.args
         raise NotImplementedError
 
 # Song Listing
-DEFAULT_SONG_LIMIT = 50
-MAX_SONG_LIMIT = 200
-
 @api.route('/api/songs', methods=['GET'])
 def list_songs():
     '''
@@ -130,35 +120,23 @@ def list_songs():
       offset - number of songs to skip (default 0)
     '''
     try:
-        limit = int(request.args.get('limit', DEFAULT_SONG_LIMIT))
-    except (TypeError, ValueError):
-        limit = DEFAULT_SONG_LIMIT
-    try:
-        offset = int(request.args.get('offset', 0))
-    except (TypeError, ValueError):
-        offset = 0
-
-    limit = max(1, min(limit, MAX_SONG_LIMIT))
-    offset = max(0, offset)
+        params = PaginationParams(
+            limit=request.args.get('limit', 50),
+            offset=request.args.get('offset', 0),
+        )
+    except ValidationError:
+        params = PaginationParams()
 
     with DbManager(DB) as db:
-        songs = []
-        for song in db.get_songs(limit=limit, offset=offset):
-            song_dict = song.to_dict()
-            # Do not leak filesystem paths to clients.
-            del song_dict['lyrics_path']
-            del song_dict['audio_path']
-            songs.append(song_dict)
-
+        # SongSchema drops lyrics_path / audio_path, so paths never leak.
+        songs = [
+            SongSchema.model_validate(song.to_dict())
+            for song in db.get_songs(limit=params.limit, offset=params.offset)
+        ]
         total = db.count_songs()
 
-    data = {
-        "songs": songs,
-        "total": total,
-        "limit": limit,
-        "offset": offset,
-    }
-    return DepthResponse(DepthResponse.SUCC, data=data).to_json(), 200
+    page = SongPageSchema(songs=songs, total=total, limit=params.limit, offset=params.offset)
+    return DepthResponse.ok(data=page.model_dump()).to_json(), 200
 
 # Song Searching
 @api.route('/api/search', methods=['GET'])
@@ -176,16 +154,13 @@ def song_metadata(id):
     with DbManager(DB) as db:
         song = db.get_song_by_id(id)
 
-    if song is None:
-        return DepthResponse(DepthResponse.ERROR, message="Invalid song ID", data=id).to_json(), 404
+        if song is None:
+            return DepthResponse.err(message="Invalid song ID", data=id).to_json(), 404
 
-    song_dict = song.to_dict()
-    song_dict['lyrics_data'] = song.lyrics_data()
-    # Good practice to not leak things about the filesystem to random users
-    del song_dict['lyrics_path']
-    del song_dict['audio_path']
+        # SongMetadataSchema keeps lyrics_data and drops the filesystem paths.
+        meta = SongMetadataSchema.model_validate({**song.to_dict(), "lyrics_data": song.lyrics_data()})
 
-    return DepthResponse(DepthResponse.SUCC, data=song_dict).to_json(), 200
+    return DepthResponse.ok(data=meta.model_dump()).to_json(), 200
 
 # TODO Test
 @api.route('/api/song/<int:id>/data')
@@ -197,6 +172,6 @@ def song_data(id):
         song = db.get_song_by_id(id)
 
         if song is None:
-            return DepthResponse(DepthResponse.ERROR, message="Invalid song ID", data=id).to_json(), 404
+            return DepthResponse.err(message="Invalid song ID", data=id).to_json(), 404
 
         return api.response_class(stream_with_context(song.audio_data()))
