@@ -22,13 +22,13 @@ export default function SongList({ loadSongData }: { loadSongData: (lyrics: any)
 
   return (
     <div className="song-list">
-      {songList?.map((songInfo: any) => (
-        <>
+      {songList?.map((songInfo: any, index: number) => (
+        <React.Fragment key={songInfo.id ?? index}>
           <button className="song-button" onClick={e => loadSong(e, songInfo)}>
             "{songInfo.title}" - {songInfo.artist}
           </button>
           <br />
-        </>
+        </React.Fragment>
       ))}
     </div>
   );
