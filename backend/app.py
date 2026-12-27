@@ -12,8 +12,29 @@ app.register_blueprint(api)
 
 
 def setup():
+    """
+    Create the data directory and start the lobby monitor thread.
+
+    This runs at import time, so it works under any launcher: the dev server
+    (python app.py) and a WSGI server (gunicorn, uwsgi) that imports `app`.
+    It is safe to call more than once per process. The monitor runs as a
+    daemon thread so a WSGI worker can exit without waiting for it.
+    """
     if not os.path.exists(docs_dir):
         os.makedirs(docs_dir)
+
+    if not Lobby_Manager.is_alive():
+        Lobby_Manager.daemon = True
+        Lobby_Manager.start()
+
+
+def install_signal_handlers():
+    """
+    Stop the lobby monitor on Ctrl-C / SIGTERM.
+
+    Only for the dev server. A WSGI server manages its own signals, and
+    signal handlers can only be set from the main thread anyway.
+    """
 
     def handle_kill(sig, frame):
         Lobby_Manager.stop()
@@ -22,7 +43,9 @@ def setup():
     signal.signal(signal.SIGINT, handle_kill)
     signal.signal(signal.SIGTERM, handle_kill)
 
-    Lobby_Manager.start()
+
+# Start background work no matter how the app is launched.
+setup()
 
 
 @app.route("/", defaults={"path": "index.html"})
@@ -36,5 +59,5 @@ def index(path):
 
 
 if __name__ == "__main__":
-    setup()
+    install_signal_handlers()
     app.run()
