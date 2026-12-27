@@ -22,3 +22,16 @@ The frontend hooks (ESLint and `tsc`) use the tools installed by `npm install` i
 ```bash
 cd depth-ui && npm install
 ```
+
+### Task runner (just)
+
+A [`justfile`](https://github.com/casey/just) wraps the lint and format commands:
+
+```bash
+just lint        # lint-back (ruff + mypy) and lint-front (prettier + eslint + tsc)
+just fmt         # fmt-back (ruff) and fmt-front (prettier)
+just lint-back   # backend only
+just lint-front  # frontend only (runs npm install in depth-ui/ first)
+just fmt-back
+just fmt-front
+```
