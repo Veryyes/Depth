@@ -67,19 +67,21 @@ export default function LobbyScreen() {
         </button>
       </header>
 
-      <section className="participants">
-        <h3>Participants ({lobby.participants.length})</h3>
-        <ul>
-          {lobby.participants.map((p) => (
-            <li key={p}>{p}</li>
-          ))}
-        </ul>
-      </section>
+      <div className="lobby-body">
+        <section className="participants">
+          <h3>Participants ({lobby.participants.length})</h3>
+          <ul>
+            {lobby.participants.map((p) => (
+              <li key={p}>{p}</li>
+            ))}
+          </ul>
+        </section>
 
-      <section className="karaoke">
-        <SongList loadSongData={setCurrSong} />
-        {currSong ? <SongPlayer songJson={currSong} /> : <h3>Please select a song to sing &lt;3</h3>}
-      </section>
+        <section className="karaoke">
+          <SongList loadSongData={setCurrSong} />
+          {currSong ? <SongPlayer songJson={currSong} /> : <h3>Please select a song to sing &lt;3</h3>}
+        </section>
+      </div>
     </div>
   );
 }
