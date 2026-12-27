@@ -56,31 +56,29 @@ export default function LobbyScreen() {
   return (
     <div className="lobby">
       <header className="lobby-header">
-        <div>
-          <h2 className="title">{lobby.name || 'Lobby'}</h2>
-          <p className="join-code">
-            Join code: <strong>{lobby.code}</strong>
-          </p>
-        </div>
+        <h2 className="title">{lobby.name || 'Lobby'}</h2>
         <button className="secondary" onClick={onLeave}>
           Leave
         </button>
       </header>
 
-      <div className="lobby-body">
-        <section className="participants">
-          <h3>Participants ({lobby.participants.length})</h3>
-          <ul>
-            {lobby.participants.map((p) => (
-              <li key={p}>{p}</li>
-            ))}
-          </ul>
-        </section>
+      <section className="karaoke-center">
+        <SongList loadSongData={setCurrSong} />
+        {currSong ? <SongPlayer songJson={currSong} /> : <h3 className="prompt">Please select a song to sing &lt;3</h3>}
+      </section>
 
-        <section className="karaoke">
-          <SongList loadSongData={setCurrSong} />
-          {currSong ? <SongPlayer songJson={currSong} /> : <h3>Please select a song to sing &lt;3</h3>}
-        </section>
+      <aside className="participants corner corner-bl">
+        <h3>Participants ({lobby.participants.length})</h3>
+        <ul>
+          {lobby.participants.map((p) => (
+            <li key={p}>{p}</li>
+          ))}
+        </ul>
+      </aside>
+
+      <div className="join-code corner corner-br">
+        <span className="join-code-label">Join code</span>
+        <strong>{lobby.code}</strong>
       </div>
     </div>
   );
