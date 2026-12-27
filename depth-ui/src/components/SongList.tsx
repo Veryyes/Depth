@@ -26,7 +26,7 @@ export default function SongList({ loadSongData }: { loadSongData: (song: SongMe
     <div className="song-list">
       {songList?.map((songInfo: Song, index: number) => (
         <React.Fragment key={songInfo.id ?? index}>
-          <button className="song-button" onClick={e => loadSong(e, songInfo)}>
+          <button className="song-button" onClick={(e) => loadSong(e, songInfo)}>
             "{songInfo.title}" - {songInfo.artist}
           </button>
           <br />
