@@ -10,9 +10,9 @@ This module imports only pydantic. It does not import SQLAlchemy, so the
 schemas are testable on their own.
 """
 
-from typing import Annotated, Any, ClassVar, List, Literal, Optional, Union
+from typing import Any, ClassVar, List, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, field_validator
+from pydantic import BaseModel, ConfigDict, field_validator
 
 
 class SongSchema(BaseModel):
@@ -72,46 +72,6 @@ class QueueRequest(BaseModel):
     """The body of a queue POST. Each entry is a song id."""
 
     songs: List[int]
-
-
-# --- Song sources -----------------------------------------------------------
-# A karaoke song can come from different sources. Each source carries the data
-# the player needs. The three concrete sources are implemented in follow-up
-# PRs (YouTube, Spotify, media file + Aegis subtitles); this abstraction only
-# defines the shapes and the discriminated union keyed on `kind`.
-
-
-class YouTubeSource(BaseModel):
-    """A YouTube video whose karaoke lyrics are baked into the video."""
-
-    kind: Literal["youtube"] = "youtube"
-    video_id: str
-    title: str = ""
-
-
-class SpotifySource(BaseModel):
-    """A Spotify track played through the Spotify API, with Spotify lyrics."""
-
-    kind: Literal["spotify"] = "spotify"
-    track_id: str
-    title: str = ""
-
-
-class MediaSource(BaseModel):
-    """A local media file (a SongEntry) rendered with Aegis-style subtitles."""
-
-    kind: Literal["media"] = "media"
-    song_id: int
-
-
-# Discriminated union: validate/parse any source by its `kind` field.
-SongSource = Annotated[
-    Union[YouTubeSource, SpotifySource, MediaSource],
-    Field(discriminator="kind"),
-]
-
-# Use SongSourceAdapter.validate_python(data) to parse a source dict.
-SongSourceAdapter: TypeAdapter = TypeAdapter(SongSource)
 
 
 class DepthResponse(BaseModel):
