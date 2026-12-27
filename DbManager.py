@@ -35,7 +35,7 @@ class DbManager:
         return self.session.query(SongEntry).all()
 
     def get_song_by_id(self, id):
-        return self.session.query(SongEntry).filter(SongEntry.id == id).one()
+        return self.session.query(SongEntry).filter(SongEntry.id == id).one_or_none()
 
     def get_songs_by_name(self, name):
         return self.session.query(SongEntry).filter(SongEntry.title == name).all()
