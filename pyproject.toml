@@ -1,0 +1,23 @@
+# Tooling config for the Python backend (code lives in backend/).
+# These sections are read by ruff and mypy; they do not package the project.
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+# japanese.py is an unwired prototype with known issues; lint it later.
+extend-exclude = ["backend/japanese.py"]
+
+[tool.ruff.lint]
+# E/W: pycodestyle, F: pyflakes, I: import sorting.
+select = ["E", "F", "I", "W"]
+
+[tool.mypy]
+python_version = "3.10"
+files = ["backend"]
+exclude = ['backend/japanese\.py$']
+# Lenient baseline: third-party and flat-import modules resolve to Any.
+# Tighten this over time (drop ignore_missing_imports, add strict flags).
+ignore_missing_imports = true
+namespace_packages = true
+explicit_package_bases = true
+warn_unused_ignores = true

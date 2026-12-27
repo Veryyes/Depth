@@ -1,2 +1,24 @@
 # Depth
 An Open Source Karaoke System
+
+## Development
+
+The backend is in `backend/` (Flask). The frontend is in `depth-ui/` (Create React App).
+
+### Lint and type checks (pre-commit)
+
+This repo uses [pre-commit](https://pre-commit.com/) to run ruff and mypy on the
+backend, and Prettier, ESLint, and `tsc` on the frontend.
+
+```bash
+pip install -r backend/requirements-dev.txt   # installs pre-commit, ruff, mypy
+pre-commit install                             # run the hooks on every commit
+pre-commit run --all-files                     # run the hooks on the whole tree
+```
+
+The frontend hooks (ESLint and `tsc`) use the tools installed by `npm install` in
+`depth-ui/`. Run that first:
+
+```bash
+cd depth-ui && npm install
+```

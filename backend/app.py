@@ -2,9 +2,9 @@ import os
 import signal
 import sys
 
-from flask import Flask , send_from_directory, abort
+from flask import Flask, send_from_directory, abort
 
-from configuration import *
+from configuration import STATIC_RESOURCES, docs_dir
 from api import api
 from Lobby import Lobby_Manager
 

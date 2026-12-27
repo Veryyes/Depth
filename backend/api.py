@@ -107,7 +107,6 @@ def song_queue():
         return DepthResponse.ok(message="Songs queued").to_json(), 200
 
     elif request.method == 'DELETE':
-        args = request.args
         raise NotImplementedError
 
 # Song Listing
@@ -141,7 +140,6 @@ def list_songs():
 # Song Searching
 @api.route('/api/search', methods=['GET'])
 def search():
-    query = request.args.get('q')
     raise NotImplementedError
 
 # Song Data
