@@ -40,7 +40,7 @@ lint-front:
     cd depth-ui
     npm install
     npx --yes prettier@3.3.3 --check "src/**/*.{ts,tsx,js,jsx,css,json}"
-    npx eslint src --ext .ts,.tsx
+    npx eslint .
     npx tsc --noEmit
 
 # Format the frontend: prettier --write.

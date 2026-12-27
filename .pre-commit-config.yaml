@@ -45,7 +45,7 @@ repos:
       - id: frontend-eslint
         name: eslint (depth-ui)
         language: system
-        entry: bash -c 'cd depth-ui && npx --no-install eslint src --ext .ts,.tsx'
+        entry: bash -c 'cd depth-ui && npx --no-install eslint .'
         pass_filenames: false
         files: ^depth-ui/src/.*\.(ts|tsx)$
 
