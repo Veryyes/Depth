@@ -1,6 +1,8 @@
-from configuration import DB
+from urllib.parse import urlencode
+
+from configuration import DB, SPOTIFY_CLIENT_ID, SPOTIFY_REDIRECT_URI
 from DbManager import DbManager
-from flask import Blueprint, abort, make_response, request, stream_with_context
+from flask import Blueprint, abort, make_response, redirect, request, stream_with_context
 from Lobby import Lobby_Manager
 from pydantic import ValidationError
 from schemas import (
@@ -269,3 +271,44 @@ def song_data(id):
             return DepthResponse.err(message="Invalid song ID", data=id).to_json(), 404
 
         return api.response_class(stream_with_context(song.audio_data()))
+
+
+# Spotify source (#58). Scaffold only: config detection and the login
+# redirect. The callback (token exchange), token storage, and the Web
+# Playback SDK are still open; see the issue.
+SPOTIFY_AUTH_URL = "https://accounts.spotify.com/authorize"
+SPOTIFY_SCOPES = "streaming user-read-email user-read-private"
+
+
+@api.route("/api/spotify/config", methods=["GET"])
+def spotify_config():
+    """Reports whether the server has Spotify credentials configured."""
+    return DepthResponse.ok(
+        data={"configured": bool(SPOTIFY_CLIENT_ID), "client_id": SPOTIFY_CLIENT_ID}
+    ).to_json(), 200
+
+
+@api.route("/api/spotify/login", methods=["GET"])
+def spotify_login():
+    """Redirects to Spotify's authorize page (authorization code flow)."""
+    if not SPOTIFY_CLIENT_ID:
+        return DepthResponse.err(message="Spotify is not configured on the server").to_json(), 503
+
+    params = urlencode(
+        {
+            "client_id": SPOTIFY_CLIENT_ID,
+            "response_type": "code",
+            "redirect_uri": SPOTIFY_REDIRECT_URI,
+            "scope": SPOTIFY_SCOPES,
+        }
+    )
+    return redirect("{}?{}".format(SPOTIFY_AUTH_URL, params))
+
+
+@api.route("/api/spotify/callback", methods=["GET"])
+def spotify_callback():
+    """
+    OAuth redirect target. Not implemented: exchanging the code for tokens
+    and storing them is an open decision (#58).
+    """
+    return DepthResponse.err(message="Spotify login callback is not implemented yet").to_json(), 501
