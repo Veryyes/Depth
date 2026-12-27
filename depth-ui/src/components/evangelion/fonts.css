@@ -1,0 +1,17 @@
+/**
+ * Maps the EVA-UI font CSS variables to the families loaded from Google Fonts
+ * (see the <link> in index.html). Applied via the .eva-fonts class that
+ * fonts.ts exports as evaFontVariables. Keep the variable names in sync with
+ * the upstream stylesheets.
+ */
+.eva-fonts {
+  --eva-mincho: 'Shippori Mincho B1', serif;
+  --eva-telop: 'Barlow Condensed', sans-serif;
+  --eva-display: 'League Gothic', sans-serif;
+  --eva-serif: 'Newsreader', serif;
+  --eva-mono: 'Share Tech Mono', monospace;
+  --eva-wide: 'Archivo', sans-serif;
+  --eva-type: 'Courier Prime', monospace;
+  --eva-geist: 'Geist', sans-serif;
+  --eva-geist-mono: 'Geist Mono', monospace;
+}
