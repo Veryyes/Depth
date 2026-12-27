@@ -48,6 +48,7 @@ class LobbySchema(BaseModel):
     uuid: str
     creation_date: str
     song_queue: List[int]
+    participants: int = 0
 
 
 class PaginationParams(BaseModel):

@@ -102,38 +102,47 @@ class Lobby:
         self.song_queue = SongQueue()
 
         self.door_lock = Lock()
-        # Protected by self.door_lock
+        # Both protected by self.door_lock
         self.participants = 0
-        self.empty_time = time.time()
+        # Last time the lobby saw any activity. A lobby is reaped when it has
+        # been idle (no join, leave, heartbeat or queue action) for too long.
+        # This is the keep-alive signal: a client with the lobby open must
+        # touch it (any API call, or /api/lobby/heartbeat) to stay alive.
+        self.last_active = time.time()
+
+    def touch(self):
+        """
+        Threadsafe way to mark the lobby as active right now.
+        """
+        with self.door_lock:
+            self.last_active = time.time()
 
     def user_join(self):
         """
         Threadsafe way to notify the lobby that a user has joined
         """
-        self.door_lock.acquire()
-        self.participants += 1
-        self.door_lock.release()
+        with self.door_lock:
+            self.participants += 1
+            self.last_active = time.time()
 
     def user_leave(self):
         """
         Threadsafe way to notify the lobby that a user has left
         """
-        self.door_lock.acquire()
-        self.participants -= 1
-        if self.participants == 0:
-            self.empty_time = time.time()
-        self.door_lock.release()
+        with self.door_lock:
+            # Guard against going negative if leave is called more than join.
+            if self.participants > 0:
+                self.participants -= 1
+            self.last_active = time.time()
 
-    def is_empty(self):
+    def is_idle(self, timeout):
         """
-        Threadsafe way to check if the lobby is empty
-        :returns: True if no one is in the lobby
+        Threadsafe check whether the lobby has been inactive for too long.
+        :param timeout: seconds of inactivity before the lobby is idle
+        :returns: True if the lobby has seen no activity within the timeout
         """
-        self.door_lock.acquire()
-        ret = self.participants == 0
-        self.door_lock.release()
-
-        return ret
+        with self.door_lock:
+            return time.time() - self.last_active >= timeout
 
     def to_dict(self):
         d = dict()
@@ -141,6 +150,8 @@ class Lobby:
         d["creation_date"] = str(self.created)
         # view() returns a list of song ids, which is JSON-serializable
         d["song_queue"] = self.song_queue.view()
+        with self.door_lock:
+            d["participants"] = self.participants
 
         return d
 
@@ -223,7 +234,7 @@ class LobbyManager(Thread):
     def run(self):
         """
         Do not run directly, use LobbyManager.start() instead.
-        Monitors the all the lobbies and deletes ones that have been empty for too long
+        Monitors all the lobbies and deletes ones that have been idle for too long
         """
         while self.running:
             self.lobbies_lock.acquire()
@@ -233,7 +244,7 @@ class LobbyManager(Thread):
             expired = [
                 lobby_uuid
                 for lobby_uuid, lobby in self.lobbies.items()
-                if lobby.is_empty() and time.time() - lobby.empty_time >= self.timeout
+                if lobby.is_idle(self.timeout)
             ]
             for lobby_uuid in expired:
                 del self.lobbies[lobby_uuid]

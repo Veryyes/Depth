@@ -37,6 +37,8 @@ def handle_lobby():
                 message="Failed to create new lobby. Try again in a few seconds."
             ).to_json(), 500
 
+        # The creator is the first participant in the lobby.
+        lobby.user_join()
         data = LobbySchema.model_validate(lobby.to_dict()).model_dump()
         res = DepthResponse.ok(message="Successfully created a lobby", data=data).to_json(), 200
         resp = make_response(res)
@@ -57,11 +59,39 @@ def join_lobby(lobby_uuid):
     if lobby is None:
         return INVALID_LOBBY_UUID_RES
 
+    lobby.user_join()
     data = LobbySchema.model_validate(lobby.to_dict()).model_dump()
     res = DepthResponse.ok(data=data).to_json(), 200
     resp = make_response(res)
     resp.set_cookie("lobby_token", lobby.uuid)
     return resp
+
+
+# Leaving a lobby is an explicit action: it decrements the participant count
+# and clears the cookie. Browsers that just close the tab will not call this;
+# those lobbies are reaped by the idle timeout instead.
+@api.route("/api/lobby/leave", methods=["POST"])
+def leave_lobby():
+    lobby = Lobby_Manager.get_lobby(request.cookies.get("lobby_token"))
+    if lobby is None:
+        return INVALID_LOBBY_UUID_RES
+
+    lobby.user_leave()
+    resp = make_response(DepthResponse.ok(message="Left the lobby").to_json(), 200)
+    resp.delete_cookie("lobby_token")
+    return resp
+
+
+# Keep-alive: a client with the lobby open pings this so the lobby is not
+# reaped as idle while nobody is queuing songs.
+@api.route("/api/lobby/heartbeat", methods=["POST"])
+def lobby_heartbeat():
+    lobby = Lobby_Manager.get_lobby(request.cookies.get("lobby_token"))
+    if lobby is None:
+        return INVALID_LOBBY_UUID_RES
+
+    lobby.touch()
+    return DepthResponse.ok(message="Heartbeat received").to_json(), 200
 
 
 # Song Queuing
@@ -72,6 +102,9 @@ def song_queue():
     lobby = Lobby_Manager.get_lobby(lobby_token)
     if lobby is None:
         return INVALID_LOBBY_UUID_RES
+
+    # Any queue interaction counts as activity and keeps the lobby alive.
+    lobby.touch()
 
     if request.method == "GET":  # TODO Test
         with DbManager(DB) as db:
