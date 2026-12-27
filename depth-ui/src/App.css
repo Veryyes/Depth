@@ -50,6 +50,12 @@
   text-align: center;
 }
 
+.home-logo {
+  width: clamp(140px, 40vw, 280px);
+  height: auto;
+  border-radius: 12px;
+}
+
 .button-column {
   display: flex;
   flex-direction: column;
@@ -60,6 +66,18 @@
 
 .button-column .big-button {
   width: 100%;
+}
+
+/* Side-by-side buttons on a wider screen. */
+@media (min-width: 600px) {
+  .button-column {
+    flex-direction: row;
+    max-width: none;
+  }
+
+  .button-column .big-button {
+    width: auto;
+  }
 }
 
 .button-row {
