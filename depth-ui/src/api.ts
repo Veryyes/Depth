@@ -46,3 +46,68 @@ export async function fetchSongMetadata(id: number): Promise<SongMetadata | unde
 export function songAudioUrl(id: number): string {
   return `/api/song/${id}/data`;
 }
+
+export interface Lobby {
+  code: string;
+  name: string;
+  creation_date: string;
+  participants: string[];
+  song_queue: number[];
+}
+
+export interface LobbyResult {
+  ok: boolean;
+  lobby?: Lobby;
+  message: string;
+}
+
+async function postLobby(url: string, data: object): Promise<LobbyResult> {
+  try {
+    const response = await axios.post<DepthResponse<Lobby>>(url, data);
+    return { ok: true, lobby: response.data.data, message: response.data.message };
+  } catch (error) {
+    let message = 'Request failed';
+    if (axios.isAxiosError(error)) {
+      message = (error.response?.data as DepthResponse<unknown> | undefined)?.message ?? message;
+    }
+    return { ok: false, message };
+  }
+}
+
+// Host a new lobby. See POST /api/lobby/.
+export function hostLobby(name: string, username: string): Promise<LobbyResult> {
+  return postLobby('/api/lobby/', { name, username });
+}
+
+// Join a lobby by its join code. See POST /api/lobby/join.
+export function joinLobbyByCode(code: string, username: string): Promise<LobbyResult> {
+  return postLobby('/api/lobby/join', { code, username });
+}
+
+// Fetch the current lobby from the session cookie. See GET /api/lobby.
+export async function getCurrentLobby(): Promise<Lobby | undefined> {
+  try {
+    const response = await axios.get<DepthResponse<Lobby>>('/api/lobby');
+    return response.data.data;
+  } catch {
+    return undefined;
+  }
+}
+
+// Leave the current lobby. See POST /api/lobby/leave.
+export async function leaveLobby(): Promise<void> {
+  try {
+    await axios.post('/api/lobby/leave');
+  } catch {
+    /* ignore: leaving is best-effort */
+  }
+}
+
+// Keep the lobby alive while it is open. See POST /api/lobby/heartbeat.
+export async function sendHeartbeat(): Promise<void> {
+  try {
+    await axios.post('/api/lobby/heartbeat');
+  } catch {
+    /* ignore: heartbeat is best-effort */
+  }
+}

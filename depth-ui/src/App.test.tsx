@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import App from './App';
 
-test('shows the song prompt when no song is selected', () => {
+test('home screen shows host and join options', () => {
   render(<App />);
-  expect(screen.getByText(/please select a song/i)).toBeInTheDocument();
+  expect(screen.getByText(/host a lobby/i)).toBeInTheDocument();
+  expect(screen.getByText(/join a lobby/i)).toBeInTheDocument();
 });

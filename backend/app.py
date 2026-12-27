@@ -51,11 +51,17 @@ setup()
 @app.route("/", defaults={"path": "index.html"})
 @app.route("/<path:path>")
 def index(path):
-    resource_dir = os.path.join(app.static_folder, path)
-    if os.path.exists(resource_dir):
-        return send_from_directory(app.static_folder, path)
-    else:
+    # Unknown /api paths are a 404, not the SPA shell.
+    if path.startswith("api/"):
         abort(404)
+
+    resource = os.path.join(app.static_folder, path)
+    if os.path.isfile(resource):
+        return send_from_directory(app.static_folder, path)
+
+    # SPA fallback: serve index.html so client-side routes (e.g. /lobby)
+    # work on refresh and deep links.
+    return send_from_directory(app.static_folder, "index.html")
 
 
 if __name__ == "__main__":
