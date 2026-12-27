@@ -31,3 +31,29 @@
   height: 100%;
   border: 0;
 }
+
+/* Media + Aegis subtitle karaoke rendering. */
+.media-subs audio {
+  width: 100%;
+}
+
+.karaoke-line {
+  margin-top: 16px;
+  font-size: clamp(1.5rem, 5vw, 3rem);
+  font-weight: 700;
+  text-align: center;
+  min-height: 1.2em;
+}
+
+.karaoke-line .syl {
+  color: #888; /* upcoming syllables */
+  transition: color 0.1s linear;
+}
+
+.karaoke-line .syl.singing {
+  color: #61dafb; /* the syllable being sung */
+}
+
+.karaoke-line .syl.done {
+  color: #ffffff; /* already sung */
+}
