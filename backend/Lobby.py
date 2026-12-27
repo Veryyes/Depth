@@ -1,7 +1,16 @@
+import random
+import string
 import time
-import uuid
 from datetime import datetime
 from threading import Lock, Thread
+
+# Join codes are 4 uppercase letters, e.g. "WXYZ".
+CODE_ALPHABET = string.ascii_uppercase
+CODE_LENGTH = 4
+
+
+def generate_code():
+    return "".join(random.choices(CODE_ALPHABET, k=CODE_LENGTH))
 
 
 class RWLock:
@@ -111,19 +120,22 @@ class SongQueue:
 
 
 class Lobby:
-    def __init__(self, uuid):
-        self.uuid = uuid
+    def __init__(self, code, name="", host=None):
+        # `code` is the 4-letter join code shown to users and used as the id.
+        self.code = code
+        self.name = name
         self.created = datetime.now()
         self.song_queue = SongQueue()
 
         self.door_lock = Lock()
-        # Both protected by self.door_lock
-        self.participants = 0
-        # Last time the lobby saw any activity. A lobby is reaped when it has
-        # been idle (no join, leave, heartbeat or queue action) for too long.
-        # This is the keep-alive signal: a client with the lobby open must
-        # touch it (any API call, or /api/lobby/heartbeat) to stay alive.
+        # Both protected by self.door_lock: the participant usernames (in join
+        # order) and the last-activity time used to reap idle lobbies. The
+        # last-activity time is the keep-alive signal: a client with the lobby
+        # open must touch it (any API call, or /api/lobby/heartbeat) to stay.
+        self.participants = []
         self.last_active = time.time()
+        if host:
+            self.participants.append(host)
 
     def touch(self):
         """
@@ -132,23 +144,27 @@ class Lobby:
         with self.door_lock:
             self.last_active = time.time()
 
-    def user_join(self):
+    def add_participant(self, username):
         """
-        Threadsafe way to notify the lobby that a user has joined
+        Threadsafe add of a participant by username. Idempotent.
+        :returns: a copy of the participant list
         """
         with self.door_lock:
-            self.participants += 1
+            if username and username not in self.participants:
+                self.participants.append(username)
             self.last_active = time.time()
+            return list(self.participants)
 
-    def user_leave(self):
+    def remove_participant(self, username):
         """
-        Threadsafe way to notify the lobby that a user has left
+        Threadsafe removal of a participant by username, if present.
+        :returns: a copy of the participant list
         """
         with self.door_lock:
-            # Guard against going negative if leave is called more than join.
-            if self.participants > 0:
-                self.participants -= 1
+            if username in self.participants:
+                self.participants.remove(username)
             self.last_active = time.time()
+            return list(self.participants)
 
     def is_idle(self, timeout):
         """
@@ -161,12 +177,13 @@ class Lobby:
 
     def to_dict(self):
         d = dict()
-        d["uuid"] = self.uuid
+        d["code"] = self.code
+        d["name"] = self.name
         d["creation_date"] = str(self.created)
         # view() returns a list of song ids, which is JSON-serializable
         d["song_queue"] = self.song_queue.view()
         with self.door_lock:
-            d["participants"] = self.participants
+            d["participants"] = list(self.participants)
 
         return d
 
@@ -181,62 +198,71 @@ class LobbyManager(Thread):
         self.lobbies_lock = Lock()
         self.lobbies = dict()
 
-    def lobby_exists(self, lobby_uuid):
+    def lobby_exists(self, code):
         """
-        Threadsafe check if a lobby exists by uuid
-        :param lobby_uuid: the uuid of the lobby to check
+        Threadsafe check if a lobby exists by join code
+        :param code: the join code of the lobby to check
         :returns: True if the lobby exists, false otherwise
         """
         self.lobbies_lock.acquire()
 
-        lobby = self.lobbies.get(lobby_uuid, None)
+        lobby = self.lobbies.get(code, None)
 
         self.lobbies_lock.release()
 
         return lobby is not None
 
-    def get_lobby(self, lobby_uuid):
+    def get_lobby(self, code):
         """
-        Threadsafe gets a lobby based on uuid
-        :param lobby_uuid: the uuid of the lobby to check
-        :returns: a lobby
+        Threadsafe lookup of a lobby by join code
+        :param code: the join code of the lobby (case-insensitive)
+        :returns: a lobby, or None
         """
+        if not code:
+            return None
         self.lobbies_lock.acquire()
-        lobby = self.lobbies.get(lobby_uuid, None)
+        lobby = self.lobbies.get(code.upper(), None)
         self.lobbies_lock.release()
 
         return lobby
 
-    def create_lobby(self, timeout=20):
+    def create_lobby(self, name="", host=None, timeout=20):
         """
-        Threadsafe creation of a lobby with a unique UUID
+        Threadsafe creation of a lobby with a unique join code
+        :param name: the lobby's display name
+        :param host: the host's username, added as the first participant
         :param timeout: seconds before timing out and failing
         :returns: A created lobby, or None if one could not be created in time
         """
         if self.lobbies_lock.acquire(timeout=timeout):
-            lobby_uuid = str(uuid.uuid4())
-            while lobby_uuid in self.lobbies:
-                lobby_uuid = str(uuid.uuid4())
+            try:
+                code = generate_code()
+                attempts = 0
+                while code in self.lobbies:
+                    code = generate_code()
+                    attempts += 1
+                    if attempts > 10000:
+                        return None
 
-            lobby = Lobby(lobby_uuid)
-            self.lobbies[lobby_uuid] = lobby
-
-            self.lobbies_lock.release()
-            return lobby
+                lobby = Lobby(code, name=name, host=host)
+                self.lobbies[code] = lobby
+                return lobby
+            finally:
+                self.lobbies_lock.release()
 
         return None
 
-    def delete_lobby(self, lobby_uuid):
+    def delete_lobby(self, code):
         """
-        Threadsafe deletion of a lobby with a given UUID
-        :param uuid: The UUID of the lobby
+        Threadsafe deletion of a lobby with a given join code
+        :param code: the join code of the lobby
         """
         self.lobbies_lock.acquire()
 
         # NB: check membership inline rather than calling lobby_exists(),
         # which would re-acquire the (non-reentrant) lobbies_lock and deadlock.
-        if lobby_uuid in self.lobbies:
-            del self.lobbies[lobby_uuid]
+        if code in self.lobbies:
+            del self.lobbies[code]
 
         self.lobbies_lock.release()
 
