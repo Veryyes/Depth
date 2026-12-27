@@ -1,6 +1,6 @@
 from configuration import DB
 from DbManager import DbManager
-from flask import Blueprint, abort, make_response, request, stream_with_context
+from flask import Blueprint, make_response, request, stream_with_context
 from Lobby import Lobby_Manager
 from pydantic import ValidationError
 from schemas import (
@@ -15,70 +15,88 @@ from schemas import (
 
 api = Blueprint("api", __name__)
 
-INVALID_LOBBY_UUID_RES = (DepthResponse.err(message="Invalid Lobby UUID").to_json(), 400)
+INVALID_LOBBY_RES = (DepthResponse.err(message="Invalid or expired lobby").to_json(), 404)
+
+
+def _lobby_response(lobby, message=""):
+    """Build a DepthResponse for a lobby and set the session cookies."""
+    data = LobbySchema.model_validate(lobby.to_dict()).model_dump()
+    return DepthResponse.ok(message=message, data=data).to_json(), 200
 
 
 # Lobby Support
 @api.route("/api/lobby/", methods=["POST"])
 def handle_lobby():
     """
-    Generates a new lobby and returns the UUID of the newly created lobby
-    sets the cookie "lobby_token" to the lobby UUID
+    Hosts a new lobby. Body JSON: {"name": <str>, "username": <str>}.
+    Returns the lobby (with its 4-letter join code) and sets the
+    lobby_token and username cookies.
     """
-    if request.method == "GET":
-        # TODO show public lobbies when we implement private/public lobbies
-        abort(404)
-    elif request.method == "POST":
-        lobby = Lobby_Manager.create_lobby()
-        if lobby is None:
-            # Return before touching lobby.uuid / set_cookie, which would
-            # have raised AttributeError on the None (timeout) path.
-            return DepthResponse.err(
-                message="Failed to create new lobby. Try again in a few seconds."
-            ).to_json(), 500
+    data_in = request.get_json(silent=True) or {}
+    name = (data_in.get("name") or "").strip()
+    username = (data_in.get("username") or "").strip()
+    if not username:
+        return DepthResponse.err(message="A username is required").to_json(), 400
 
-        # The creator is the first participant in the lobby.
-        lobby.user_join()
-        data = LobbySchema.model_validate(lobby.to_dict()).model_dump()
-        res = DepthResponse.ok(message="Successfully created a lobby", data=data).to_json(), 200
-        resp = make_response(res)
-        resp.set_cookie("lobby_token", lobby.uuid)
-        return resp
-
-    abort(404)
-
-
-# TODO Test
-@api.route("/api/lobby/<string:lobby_uuid>")
-def join_lobby(lobby_uuid):
-    """
-    "Joins" the lobby: sets the lobby_token cookie to the lobby uuid so
-    future API requests are accepted.
-    """
-    lobby = Lobby_Manager.get_lobby(lobby_uuid)
+    lobby = Lobby_Manager.create_lobby(name=name, host=username)
     if lobby is None:
-        return INVALID_LOBBY_UUID_RES
+        return DepthResponse.err(
+            message="Failed to create new lobby. Try again in a few seconds."
+        ).to_json(), 500
 
-    lobby.user_join()
-    data = LobbySchema.model_validate(lobby.to_dict()).model_dump()
-    res = DepthResponse.ok(data=data).to_json(), 200
-    resp = make_response(res)
-    resp.set_cookie("lobby_token", lobby.uuid)
+    resp = make_response(_lobby_response(lobby, message="Created a lobby"))
+    resp.set_cookie("lobby_token", lobby.code)
+    resp.set_cookie("username", username)
     return resp
 
 
-# Leaving a lobby is an explicit action: it decrements the participant count
-# and clears the cookie. Browsers that just close the tab will not call this;
-# those lobbies are reaped by the idle timeout instead.
+@api.route("/api/lobby/join", methods=["POST"])
+def join_lobby():
+    """
+    Joins a lobby by code. Body JSON: {"code": <str>, "username": <str>}.
+    Sets the lobby_token and username cookies.
+    """
+    data_in = request.get_json(silent=True) or {}
+    code = (data_in.get("code") or "").strip().upper()
+    username = (data_in.get("username") or "").strip()
+    if not username:
+        return DepthResponse.err(message="A username is required").to_json(), 400
+
+    lobby = Lobby_Manager.get_lobby(code)
+    if lobby is None:
+        return DepthResponse.err(message="Invalid lobby code").to_json(), 404
+
+    lobby.add_participant(username)
+    resp = make_response(_lobby_response(lobby, message="Joined the lobby"))
+    resp.set_cookie("lobby_token", lobby.code)
+    resp.set_cookie("username", username)
+    return resp
+
+
+@api.route("/api/lobby", methods=["GET"])
+def current_lobby():
+    """Returns the current lobby, found from the lobby_token cookie."""
+    lobby = Lobby_Manager.get_lobby(request.cookies.get("lobby_token"))
+    if lobby is None:
+        return INVALID_LOBBY_RES
+
+    lobby.touch()
+    return _lobby_response(lobby)
+
+
+# Leaving a lobby is an explicit action: it removes the participant and clears
+# the cookies. Browsers that just close the tab will not call this; those
+# lobbies are reaped by the idle timeout instead.
 @api.route("/api/lobby/leave", methods=["POST"])
 def leave_lobby():
     lobby = Lobby_Manager.get_lobby(request.cookies.get("lobby_token"))
     if lobby is None:
-        return INVALID_LOBBY_UUID_RES
+        return INVALID_LOBBY_RES
 
-    lobby.user_leave()
+    lobby.remove_participant(request.cookies.get("username", ""))
     resp = make_response(DepthResponse.ok(message="Left the lobby").to_json(), 200)
     resp.delete_cookie("lobby_token")
+    resp.delete_cookie("username")
     return resp
 
 
@@ -88,7 +106,7 @@ def leave_lobby():
 def lobby_heartbeat():
     lobby = Lobby_Manager.get_lobby(request.cookies.get("lobby_token"))
     if lobby is None:
-        return INVALID_LOBBY_UUID_RES
+        return INVALID_LOBBY_RES
 
     lobby.touch()
     return DepthResponse.ok(message="Heartbeat received").to_json(), 200
@@ -101,7 +119,7 @@ def song_queue():
 
     lobby = Lobby_Manager.get_lobby(lobby_token)
     if lobby is None:
-        return INVALID_LOBBY_UUID_RES
+        return INVALID_LOBBY_RES
 
     # Any queue interaction counts as activity and keeps the lobby alive.
     lobby.touch()

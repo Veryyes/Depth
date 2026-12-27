@@ -45,10 +45,11 @@ class SongPageSchema(BaseModel):
 class LobbySchema(BaseModel):
     """A lobby as returned to clients. The queue holds song ids."""
 
-    uuid: str
+    code: str
+    name: str = ""
     creation_date: str
     song_queue: List[int]
-    participants: int = 0
+    participants: List[str] = []
 
 
 class PaginationParams(BaseModel):
