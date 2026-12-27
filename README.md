@@ -28,6 +28,7 @@ cd depth-ui && npm install
 A [`justfile`](https://github.com/casey/just) wraps the lint and format commands:
 
 ```bash
+just setup       # install deps, install pre-commit hooks, then lint and format
 just install     # backend dev tools (pip) and frontend packages (npm)
 just lint        # lint-back (ruff + mypy) and lint-front (prettier + eslint + tsc)
 just fmt         # fmt-back (ruff) and fmt-front (prettier)

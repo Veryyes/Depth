@@ -17,6 +17,12 @@ install:
     pip install -r backend/requirements-dev.txt
     cd depth-ui && npm install
 
+# First-time setup: install deps, install the pre-commit hooks, then lint and format.
+setup: install
+    pre-commit install
+    just lint
+    just fmt
+
 # Lint the backend: ruff checks + mypy.
 lint-back:
     ruff check backend/
