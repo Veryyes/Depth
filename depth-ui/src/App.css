@@ -28,9 +28,9 @@
   color: #61dafb;
 }
 
-/* Lobby flow screens. Responsive: usable on phones, readable on a shared
-   big screen. The host typically shares a laptop to a TV; participants join
-   from phones. */
+/* Lobby flow screens. Colors and fonts come from the Evangelion UI theme
+   tokens (--eu-* and --eva-*) that EvaShell puts on the surrounding
+   .eu-shell. Responsive: usable on phones, readable on a shared big screen. */
 .screen {
   min-height: 100vh;
   display: flex;
@@ -40,20 +40,24 @@
   gap: 16px;
   padding: clamp(16px, 4vw, 48px);
   box-sizing: border-box;
-  background-color: #000000;
-  color: white;
+  color: var(--eu-ink);
 }
 
 .title {
   margin: 0;
-  font-size: clamp(1.6rem, 4vw, 3rem);
+  font-family: var(--eva-telop);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: clamp(1.8rem, 4vw, 3.2rem);
+  color: var(--eu-ink);
   text-align: center;
 }
 
 .home-logo {
   width: clamp(140px, 40vw, 280px);
   height: auto;
-  border-radius: 12px;
+  border: 1px solid var(--eu-border);
+  box-shadow: var(--eu-glow);
 }
 
 .button-column {
@@ -87,14 +91,25 @@
 }
 
 .big-button {
-  font-size: 1.2rem;
+  font-family: var(--eva-telop);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 1.1rem;
   padding: 14px 28px;
   min-height: 48px; /* comfortable touch target on phones */
-  border: none;
-  border-radius: 8px;
-  background-color: #61dafb;
-  color: #000;
+  border: 1px solid var(--eu-border);
+  border-radius: 0;
+  background: var(--eu-accent);
+  color: var(--eu-accent-ink);
   cursor: pointer;
+  transition:
+    box-shadow 0.15s ease,
+    filter 0.15s ease;
+}
+
+.big-button:hover {
+  box-shadow: var(--eu-glow);
+  filter: brightness(1.08);
 }
 
 .big-button:disabled {
@@ -103,13 +118,20 @@
 }
 
 .secondary {
+  font-family: var(--eva-telop);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
   font-size: 1rem;
   padding: 12px 20px;
-  border-radius: 8px;
-  border: 1px solid #61dafb;
+  border-radius: 0;
+  border: 1px solid var(--eu-border);
   background: transparent;
-  color: #61dafb;
+  color: var(--eu-ink);
   cursor: pointer;
+}
+
+.secondary:hover {
+  box-shadow: var(--eu-glow);
 }
 
 .form {
@@ -125,13 +147,28 @@
   flex-direction: column;
   gap: 6px;
   text-align: left;
+  font-family: var(--eva-telop);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.85rem;
+  color: var(--eu-muted);
 }
 
 .field input {
+  font-family: var(--eva-mono);
   font-size: 1rem;
+  text-transform: none;
+  letter-spacing: normal;
   padding: 10px;
-  border-radius: 6px;
-  border: 1px solid #888;
+  border-radius: 0;
+  border: 1px solid var(--eu-border);
+  background: var(--eu-surface-2);
+  color: var(--eu-ink);
+}
+
+.field input:focus-visible {
+  outline: none;
+  box-shadow: var(--eu-glow);
 }
 
 .code-input {
@@ -139,17 +176,17 @@
   letter-spacing: 0.3em;
   font-size: 1.4rem;
   text-align: center;
+  color: var(--eu-accent);
 }
 
 .error {
-  color: #ff6b6b;
+  color: var(--eu-alert);
   margin: 0;
 }
 
 .lobby {
   min-height: 100vh;
-  background-color: #000000;
-  color: white;
+  color: var(--eu-ink);
   padding: clamp(12px, 3vw, 32px);
   box-sizing: border-box;
 }
@@ -163,12 +200,19 @@
 }
 
 .join-code {
+  font-family: var(--eva-telop);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--eu-muted);
   font-size: clamp(1rem, 2.5vw, 1.5rem);
 }
 
 .join-code strong {
+  font-family: var(--eva-mono);
   letter-spacing: 0.2em;
   font-size: clamp(1.4rem, 5vw, 3rem);
+  color: var(--eu-accent);
+  text-shadow: var(--eu-glow);
 }
 
 .lobby-body {
@@ -195,9 +239,10 @@
 }
 
 .participants li {
-  background: #222;
+  font-family: var(--eva-mono);
+  background: var(--eu-surface-2);
+  border: 1px solid var(--eu-border-soft);
   padding: 6px 12px;
-  border-radius: 999px;
 }
 
 .karaoke {
