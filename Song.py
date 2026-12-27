@@ -34,11 +34,10 @@ class SongEntry(Base):
             raise IOError("Audio File Does not Exist: {}".format(self.audio_path))
 
         with open(self.audio_path, 'rb') as f:
-            audio_data = f.read(READ_SIZE)
-            yield audio_data
-
-            while not (audio_data is None):
+            while True:
                 audio_data = f.read(READ_SIZE)
+                if not audio_data:
+                    break
                 yield audio_data
                 
     def to_dict(self):
