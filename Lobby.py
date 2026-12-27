@@ -168,7 +168,11 @@ class LobbyManager(Thread):
         :param lobby_uuid: the uuid of the lobby to check
         :returns: a lobby
         '''
-        return self.lobbies.get(lobby_uuid, None)
+        self.lobbies_lock.acquire()
+        lobby = self.lobbies.get(lobby_uuid, None)
+        self.lobbies_lock.release()
+
+        return lobby
 
     def create_lobby(self, timeout=20):
         '''
@@ -178,12 +182,12 @@ class LobbyManager(Thread):
         '''
         if self.lobbies_lock.acquire(timeout=timeout):
 
-            lobby_uuid = uuid.uuid4()
-            while lobby_uuid in self.lobbies.keys():
-                lobby_uuid = uuid.uuid4()
-            
-            l = Lobby(str(lobby_uuid))
-            self.lobbies[str(lobby_uuid)] = l
+            lobby_uuid = str(uuid.uuid4())
+            while lobby_uuid in self.lobbies:
+                lobby_uuid = str(uuid.uuid4())
+
+            l = Lobby(lobby_uuid)
+            self.lobbies[lobby_uuid] = l
 
             self.lobbies_lock.release()
             return l
@@ -196,8 +200,10 @@ class LobbyManager(Thread):
         :param uuid: The UUID of the lobby
         '''
         self.lobbies_lock.acquire()
-        
-        if self.lobby_exists(lobby_uuid):
+
+        # NB: check membership inline rather than calling lobby_exists(),
+        # which would re-acquire the (non-reentrant) lobbies_lock and deadlock.
+        if lobby_uuid in self.lobbies:
             del self.lobbies[lobby_uuid]
 
         self.lobbies_lock.release()
@@ -217,11 +223,15 @@ class LobbyManager(Thread):
         while(self.running):
             self.lobbies_lock.acquire()
 
-            for lobby_uuid in self.lobbies.keys():
-                lobby = self.lobbies[lobby_uuid]
-
-                if lobby.is_empty() and time.time() - lobby.empty_time >= self.timeout:
-                    del self.lobbies[lobby_uuid]
+            # Collect expired lobbies first; deleting while iterating the dict
+            # raises "dictionary changed size during iteration".
+            expired = [
+                lobby_uuid
+                for lobby_uuid, lobby in self.lobbies.items()
+                if lobby.is_empty() and time.time() - lobby.empty_time >= self.timeout
+            ]
+            for lobby_uuid in expired:
+                del self.lobbies[lobby_uuid]
 
             self.lobbies_lock.release()
 
