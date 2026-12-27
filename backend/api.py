@@ -148,7 +148,29 @@ def song_queue():
         return DepthResponse.ok(message="Songs queued").to_json(), 200
 
     elif request.method == "DELETE":
-        raise NotImplementedError
+        # Body is JSON: {"songs": [<id>, ...]}. Removes those ids from the queue.
+        try:
+            payload = QueueRequest.model_validate(request.get_json(silent=True) or {})
+        except ValidationError as err:
+            return DepthResponse.err(
+                message="Invalid queue request", data=err.errors(include_url=False)
+            ).to_json(), 400
+
+        if not payload.songs:
+            return DepthResponse.err(message="No songs provided").to_json(), 400
+
+        removed = []
+        not_found = []
+        for song_id in payload.songs:
+            if lobby.song_queue.remove(song_id):
+                removed.append(song_id)
+            else:
+                not_found.append(song_id)
+
+        return DepthResponse.ok(
+            message="Removed songs from the queue",
+            data={"removed": removed, "not_found": not_found},
+        ).to_json(), 200
 
 
 # Song Listing
@@ -183,7 +205,34 @@ def list_songs():
 # Song Searching
 @api.route("/api/search", methods=["GET"])
 def search():
-    raise NotImplementedError
+    """
+    Searches songs by a substring of the title or artist (case-insensitive).
+    Query params:
+      q      - the search text (required)
+      limit  - max number of songs to return (default 50, capped at 200)
+      offset - number of songs to skip (default 0)
+    """
+    query = request.args.get("q", "").strip()
+    if not query:
+        return DepthResponse.err(message="Missing search query 'q'").to_json(), 400
+
+    try:
+        params = PaginationParams(
+            limit=request.args.get("limit", 50),
+            offset=request.args.get("offset", 0),
+        )
+    except ValidationError:
+        params = PaginationParams()
+
+    with DbManager(DB) as db:
+        songs = [
+            SongSchema.model_validate(song.to_dict())
+            for song in db.search_songs(query, limit=params.limit, offset=params.offset)
+        ]
+        total = db.count_search_songs(query)
+
+    page = SongPageSchema(songs=songs, total=total, limit=params.limit, offset=params.offset)
+    return DepthResponse.ok(data=page.model_dump()).to_json(), 200
 
 
 # Song Data

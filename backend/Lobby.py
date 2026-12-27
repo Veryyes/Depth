@@ -76,6 +76,21 @@ class SongQueue:
         self.queue_lock.r_release()
         return song_id
 
+    def remove(self, song_id):
+        """
+        Removes the first occurrence of song_id from the queue
+        :param song_id: the song id to remove
+        :returns: True if the id was found and removed, False otherwise
+        """
+        self.queue_lock.w_acquire()
+        try:
+            self.queue.remove(song_id)
+            return True
+        except ValueError:
+            return False
+        finally:
+            self.queue_lock.w_release()
+
     def __len__(self):
         self.queue_lock.r_acquire()
         size = len(self.queue)

@@ -1,5 +1,5 @@
 from Song import Base, SongEntry
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, or_
 from sqlalchemy.orm import sessionmaker
 
 
@@ -42,6 +42,22 @@ class DbManager:
 
     def count_songs(self):
         return self.session.query(SongEntry).count()
+
+    def _search_filter(self, query):
+        # Case-insensitive substring match on title or artist.
+        pattern = "%{}%".format(query)
+        return or_(SongEntry.title.ilike(pattern), SongEntry.artist.ilike(pattern))
+
+    def search_songs(self, query, limit=None, offset=0):
+        q = self.session.query(SongEntry).filter(self._search_filter(query)).order_by(SongEntry.id)
+        if offset:
+            q = q.offset(offset)
+        if limit is not None:
+            q = q.limit(limit)
+        return q.all()
+
+    def count_search_songs(self, query):
+        return self.session.query(SongEntry).filter(self._search_filter(query)).count()
 
     def get_song_by_id(self, id):
         return self.session.query(SongEntry).filter(SongEntry.id == id).one_or_none()
