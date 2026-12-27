@@ -23,6 +23,11 @@ setup: install
     just lint
     just fmt
 
+# Run the app: build the frontend, then start the Flask server (serves UI + API on :5000).
+run:
+    cd depth-ui && npm run build
+    python backend/app.py
+
 # Lint the backend: ruff checks + mypy.
 lint-back:
     ruff check backend/
@@ -40,7 +45,7 @@ lint-front:
     cd depth-ui
     npm install
     npx --yes prettier@3.3.3 --check "src/**/*.{ts,tsx,js,jsx,css,json}"
-    npx eslint src --ext .ts,.tsx
+    npx eslint .
     npx tsc --noEmit
 
 # Format the frontend: prettier --write.
