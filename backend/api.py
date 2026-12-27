@@ -24,6 +24,26 @@ def _lobby_response(lobby, message=""):
     return DepthResponse.ok(message=message, data=data).to_json(), 200
 
 
+def _set_lobby_cookies(resp, code, username):
+    """
+    Set the session cookies with hardening flags.
+
+    These are session cookies (no expiry): a lobby is short-lived and is
+    reaped after an idle timeout, so persisting them past the browser
+    session would only leave a stale token. The frontend never reads them;
+    it relies on the browser sending them to /api/lobby, so HttpOnly is
+    safe. Secure is set only over HTTPS so local HTTP dev still works.
+    """
+    secure = request.is_secure
+    for key, value in (("lobby_token", code), ("username", username)):
+        resp.set_cookie(key, value, httponly=True, samesite="Lax", secure=secure)
+
+
+def _clear_lobby_cookies(resp):
+    for key in ("lobby_token", "username"):
+        resp.delete_cookie(key, samesite="Lax", secure=request.is_secure)
+
+
 # Lobby Support
 @api.route("/api/lobby/", methods=["POST"])
 def handle_lobby():
@@ -45,8 +65,7 @@ def handle_lobby():
         ).to_json(), 500
 
     resp = make_response(_lobby_response(lobby, message="Created a lobby"))
-    resp.set_cookie("lobby_token", lobby.code)
-    resp.set_cookie("username", username)
+    _set_lobby_cookies(resp, lobby.code, username)
     return resp
 
 
@@ -68,8 +87,7 @@ def join_lobby():
 
     lobby.add_participant(username)
     resp = make_response(_lobby_response(lobby, message="Joined the lobby"))
-    resp.set_cookie("lobby_token", lobby.code)
-    resp.set_cookie("username", username)
+    _set_lobby_cookies(resp, lobby.code, username)
     return resp
 
 
@@ -95,8 +113,7 @@ def leave_lobby():
 
     lobby.remove_participant(request.cookies.get("username", ""))
     resp = make_response(DepthResponse.ok(message="Left the lobby").to_json(), 200)
-    resp.delete_cookie("lobby_token")
-    resp.delete_cookie("username")
+    _clear_lobby_cookies(resp)
     return resp
 
 
