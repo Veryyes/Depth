@@ -12,6 +12,11 @@ lint: lint-back lint-front
 # Format everything (backend + frontend).
 fmt: fmt-back fmt-front
 
+# Install dependencies: backend dev tools (pip) and frontend packages (npm).
+install:
+    pip install -r backend/requirements-dev.txt
+    cd depth-ui && npm install
+
 # Lint the backend: ruff checks + mypy.
 lint-back:
     ruff check backend/
