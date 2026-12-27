@@ -117,6 +117,49 @@ def song_queue():
         args = request.args
         raise NotImplementedError
 
+# Song Listing
+DEFAULT_SONG_LIMIT = 50
+MAX_SONG_LIMIT = 200
+
+@api.route('/api/songs', methods=['GET'])
+def list_songs():
+    '''
+    Returns a paginated list of songs.
+    Query params:
+      limit  - max number of songs to return (default 50, capped at 200)
+      offset - number of songs to skip (default 0)
+    '''
+    try:
+        limit = int(request.args.get('limit', DEFAULT_SONG_LIMIT))
+    except (TypeError, ValueError):
+        limit = DEFAULT_SONG_LIMIT
+    try:
+        offset = int(request.args.get('offset', 0))
+    except (TypeError, ValueError):
+        offset = 0
+
+    limit = max(1, min(limit, MAX_SONG_LIMIT))
+    offset = max(0, offset)
+
+    with DbManager(DB) as db:
+        songs = []
+        for song in db.get_songs(limit=limit, offset=offset):
+            song_dict = song.to_dict()
+            # Do not leak filesystem paths to clients.
+            del song_dict['lyrics_path']
+            del song_dict['audio_path']
+            songs.append(song_dict)
+
+        total = db.count_songs()
+
+    data = {
+        "songs": songs,
+        "total": total,
+        "limit": limit,
+        "offset": offset,
+    }
+    return DepthResponse(DepthResponse.SUCC, data=data).to_json(), 200
+
 # Song Searching
 @api.route('/api/search', methods=['GET'])
 def search():
