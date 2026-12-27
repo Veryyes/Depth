@@ -28,6 +28,131 @@
   color: #61dafb;
 }
 
+/* Lobby flow screens. Responsive polish is handled in a later change. */
+.screen {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px;
+  background-color: #000000;
+  color: white;
+}
+
+.title {
+  margin: 0;
+}
+
+.button-column {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.button-row {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+
+.big-button {
+  font-size: 1.2rem;
+  padding: 14px 28px;
+  border: none;
+  border-radius: 8px;
+  background-color: #61dafb;
+  color: #000;
+  cursor: pointer;
+}
+
+.big-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.secondary {
+  font-size: 1rem;
+  padding: 12px 20px;
+  border-radius: 8px;
+  border: 1px solid #61dafb;
+  background: transparent;
+  color: #61dafb;
+  cursor: pointer;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 360px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+}
+
+.field input {
+  font-size: 1rem;
+  padding: 10px;
+  border-radius: 6px;
+  border: 1px solid #888;
+}
+
+.code-input {
+  text-transform: uppercase;
+  letter-spacing: 0.3em;
+  font-size: 1.4rem;
+  text-align: center;
+}
+
+.error {
+  color: #ff6b6b;
+  margin: 0;
+}
+
+.lobby {
+  min-height: 100vh;
+  background-color: #000000;
+  color: white;
+  padding: 16px;
+  box-sizing: border-box;
+}
+
+.lobby-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.join-code strong {
+  letter-spacing: 0.2em;
+}
+
+.participants ul {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.participants li {
+  background: #222;
+  padding: 6px 12px;
+  border-radius: 999px;
+}
+
+.karaoke {
+  margin-top: 16px;
+}
+
 @keyframes App-logo-spin {
   from {
     transform: rotate(-3deg);
