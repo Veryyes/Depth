@@ -315,6 +315,68 @@
   min-height: 44px;
 }
 
+/* Non-modal song browser: floats centered and covers the visuals behind it,
+   but has no blocking backdrop and sits below the karaoke lyrics (z-index),
+   so a playing song's lyrics stay visible on top. */
+.song-picker {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 20;
+  width: min(92vw, 640px);
+  max-height: 72vh;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  box-sizing: border-box;
+  background: var(--eu-surface);
+  border: 1px solid var(--eu-border);
+  box-shadow: var(--eu-glow);
+}
+
+.song-picker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.song-picker-head h3 {
+  margin: 0;
+  font-family: var(--eva-telop);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.song-picker-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-family: var(--eva-mono);
+}
+
+.song-picker-list .muted {
+  color: var(--eu-muted);
+}
+
+.song-picker-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-family: var(--eva-telop);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.85rem;
+}
+
 @keyframes App-logo-spin {
   from {
     transform: rotate(-3deg);

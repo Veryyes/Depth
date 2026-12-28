@@ -47,6 +47,8 @@
 }
 
 .karaoke-line {
+  position: relative;
+  z-index: 40; /* stay above the non-modal song picker (.song-picker z-index 20) */
   margin-top: 16px;
   font-size: clamp(1.5rem, 5vw, 3rem);
   font-weight: 700;
