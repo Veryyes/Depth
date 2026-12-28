@@ -61,6 +61,7 @@ export async function fetchQueue(): Promise<Song[]> {
 export interface Lobby {
   code: string;
   name: string;
+  host: string;
   creation_date: string;
   participants: string[];
   song_queue: number[];

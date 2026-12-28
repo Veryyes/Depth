@@ -47,6 +47,7 @@ class LobbySchema(BaseModel):
 
     code: str
     name: str = ""
+    host: str = ""
     creation_date: str
     song_queue: List[int]
     participants: List[str] = []
