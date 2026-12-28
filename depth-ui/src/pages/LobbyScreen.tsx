@@ -4,6 +4,7 @@ import { fetchQueue, getCurrentLobby, leaveLobby, sendHeartbeat, Lobby, SongMeta
 import { Song } from '../types.d';
 import SongList from '../components/SongList';
 import SongPlayer from '../components/SongPlayer';
+import SongPicker from '../components/SongPicker';
 
 const REFRESH_MS = 4000;
 const HEARTBEAT_MS = 30000;
@@ -14,6 +15,7 @@ export default function LobbyScreen() {
   const [queue, setQueue] = React.useState<Song[]>([]);
   const [loaded, setLoaded] = React.useState(false);
   const [currSong, setCurrSong] = React.useState<SongMetadata | null>(null);
+  const [pickerOpen, setPickerOpen] = React.useState(false);
 
   React.useEffect(() => {
     let active = true;
@@ -78,7 +80,12 @@ export default function LobbyScreen() {
       <section className="karaoke-center">
         <SongList loadSongData={setCurrSong} />
         {currSong ? <SongPlayer songJson={currSong} /> : <h3 className="prompt">Please select a song to sing &lt;3</h3>}
+        <button className="secondary" onClick={() => setPickerOpen(true)}>
+          Browse songs
+        </button>
       </section>
+
+      {pickerOpen && <SongPicker onClose={() => setPickerOpen(false)} />}
 
       <aside className="participants corner corner-bl">
         <h3>Participants ({lobby.participants.length})</h3>
