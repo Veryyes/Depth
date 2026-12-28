@@ -47,6 +47,17 @@ export function songAudioUrl(id: number): string {
   return `/api/song/${id}/data`;
 }
 
+// Fetch the current lobby's queued songs, resolved to song objects (with
+// titles). Uses the lobby_token cookie. See GET /api/queue.
+export async function fetchQueue(): Promise<Song[]> {
+  try {
+    const response = await axios.get<DepthResponse<Song[]>>('/api/queue');
+    return response.data.data;
+  } catch {
+    return [];
+  }
+}
+
 export interface Lobby {
   code: string;
   name: string;

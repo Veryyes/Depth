@@ -252,7 +252,18 @@
   text-align: right;
 }
 
-.participants h3 {
+/* Top-left: the song queue. Sits below the header, scrolls if long. */
+.corner-tl {
+  left: clamp(12px, 3vw, 32px);
+  top: clamp(72px, 12vh, 120px);
+  bottom: auto;
+  width: clamp(160px, 22vw, 240px);
+  max-height: 42vh;
+  overflow-y: auto;
+}
+
+.participants h3,
+.queue h3 {
   margin: 0 0 8px;
   font-family: var(--eva-telop);
   text-transform: uppercase;
@@ -261,7 +272,8 @@
   color: var(--eu-muted);
 }
 
-.participants ul {
+.participants ul,
+.queue ul {
   list-style: none;
   padding: 0;
   margin: 0;
@@ -270,7 +282,8 @@
   gap: 6px;
 }
 
-.participants li {
+.participants li,
+.queue li {
   font-family: var(--eva-mono);
   color: var(--eu-ink);
 }
