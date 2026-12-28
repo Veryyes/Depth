@@ -124,6 +124,9 @@ class Lobby:
         # `code` is the 4-letter join code shown to users and used as the id.
         self.code = code
         self.name = name
+        # The host's username. Set once at creation; when the host leaves, the
+        # whole lobby is closed. Empty when no host was given.
+        self.host = host or ""
         self.created = datetime.now()
         self.song_queue = SongQueue()
 
@@ -179,6 +182,7 @@ class Lobby:
         d = dict()
         d["code"] = self.code
         d["name"] = self.name
+        d["host"] = self.host
         d["creation_date"] = str(self.created)
         # view() returns a list of song ids, which is JSON-serializable
         d["song_queue"] = self.song_queue.view()

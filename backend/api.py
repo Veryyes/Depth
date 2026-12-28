@@ -95,8 +95,17 @@ def leave_lobby():
     if lobby is None:
         return INVALID_LOBBY_RES
 
-    lobby.remove_participant(request.cookies.get("username", ""))
-    resp = make_response(DepthResponse.ok(message="Left the lobby").to_json(), 200)
+    username = request.cookies.get("username", "")
+    if username and username == lobby.host:
+        # When the host leaves, close the whole lobby. Everyone else is kicked
+        # on their next poll of GET /api/lobby (it returns an invalid lobby).
+        Lobby_Manager.delete_lobby(lobby.code)
+        message = "Lobby closed by host"
+    else:
+        lobby.remove_participant(username)
+        message = "Left the lobby"
+
+    resp = make_response(DepthResponse.ok(message=message).to_json(), 200)
     resp.delete_cookie("lobby_token")
     resp.delete_cookie("username")
     return resp

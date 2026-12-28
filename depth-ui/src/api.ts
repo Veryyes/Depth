@@ -50,6 +50,7 @@ export function songAudioUrl(id: number): string {
 export interface Lobby {
   code: string;
   name: string;
+  host: string;
   creation_date: string;
   participants: string[];
   song_queue: number[];
