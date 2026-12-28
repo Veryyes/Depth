@@ -76,6 +76,27 @@ class QueueRequest(BaseModel):
     songs: List[int]
 
 
+class LyricsSchema(BaseModel):
+    """
+    Lyrics for one track, as returned by the lyrics endpoint.
+
+    `plain_lyrics` is the text with no timing. `synced_lyrics` is LRC text,
+    line-synced, in `[mm:ss.xx]` form. Either can be null. `instrumental` is
+    true when the track has no lyrics. `source` names where the lyrics came
+    from (currently "lrclib").
+    """
+
+    id: Optional[int] = None
+    track_name: str = ""
+    artist_name: str = ""
+    album_name: str = ""
+    duration: Optional[float] = None
+    instrumental: bool = False
+    plain_lyrics: Optional[str] = None
+    synced_lyrics: Optional[str] = None
+    source: str = "lrclib"
+
+
 # --- Song sources -----------------------------------------------------------
 # A karaoke song can come from different sources. Each source carries the data
 # the player needs. The three concrete sources are implemented in follow-up
