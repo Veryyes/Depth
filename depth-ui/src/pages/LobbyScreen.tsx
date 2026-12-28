@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { getCurrentLobby, leaveLobby, sendHeartbeat, Lobby, SongMetadata } from '../api';
+import { fetchQueue, getCurrentLobby, leaveLobby, sendHeartbeat, Lobby, SongMetadata } from '../api';
+import { Song } from '../types.d';
 import SongList from '../components/SongList';
 import SongPlayer from '../components/SongPlayer';
 
@@ -10,6 +11,7 @@ const HEARTBEAT_MS = 30000;
 export default function LobbyScreen() {
   const navigate = useNavigate();
   const [lobby, setLobby] = React.useState<Lobby | null>(null);
+  const [queue, setQueue] = React.useState<Song[]>([]);
   const [loaded, setLoaded] = React.useState(false);
   const [currSong, setCurrSong] = React.useState<SongMetadata | null>(null);
 
@@ -21,6 +23,8 @@ export default function LobbyScreen() {
       if (!active) return;
       if (data) {
         setLobby(data);
+        const songs = await fetchQueue();
+        if (active) setQueue(songs);
       } else {
         navigate('/'); // no active lobby cookie -> back to the front page
       }
@@ -61,6 +65,15 @@ export default function LobbyScreen() {
           Leave
         </button>
       </header>
+
+      <aside className="queue corner corner-tl">
+        <h3>Queue ({queue.length})</h3>
+        <ul>
+          {queue.map((song, i) => (
+            <li key={`${song.id}-${i}`}>{song.title}</li>
+          ))}
+        </ul>
+      </aside>
 
       <section className="karaoke-center">
         <SongList loadSongData={setCurrSong} />
