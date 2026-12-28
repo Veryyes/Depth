@@ -4,10 +4,12 @@ from configuration import DB, SPOTIFY_CLIENT_ID, SPOTIFY_REDIRECT_URI
 from DbManager import DbManager
 from flask import Blueprint, make_response, redirect, request, stream_with_context
 from Lobby import Lobby_Manager
+from lrclib import LrclibError, get_lyrics
 from pydantic import ValidationError
 from schemas import (
     DepthResponse,
     LobbySchema,
+    LyricsSchema,
     PaginationParams,
     QueueRequest,
     SongMetadataSchema,
@@ -262,6 +264,45 @@ def search():
 
     page = SongPageSchema(songs=songs, total=total, limit=params.limit, offset=params.offset)
     return DepthResponse.ok(data=page.model_dump()).to_json(), 200
+
+
+# Lyrics (LRCLIB). Looks up synced and plain lyrics for a track and caches the
+# result on the local disk. Used by the YouTube overlay (#81) and the planned
+# Spotify source (#58).
+@api.route("/api/lyrics", methods=["GET"])
+def lyrics():
+    """
+    Looks up lyrics for a track from LRCLIB.
+    Query params:
+      track    - the track title (required)
+      artist   - the artist name (required)
+      album    - the album name (optional, improves the match)
+      duration - the track length in seconds (optional, improves the match)
+    """
+    track = request.args.get("track", "").strip()
+    artist = request.args.get("artist", "").strip()
+    if not track or not artist:
+        return DepthResponse.err(message="Missing 'track' or 'artist'").to_json(), 400
+
+    album = request.args.get("album", "").strip()
+    duration_raw = request.args.get("duration", "").strip()
+    duration = None
+    if duration_raw:
+        try:
+            duration = int(float(duration_raw))
+        except ValueError:
+            duration = None
+
+    try:
+        result = get_lyrics(track, artist, album_name=album, duration=duration)
+    except LrclibError:
+        return DepthResponse.err(message="Lyrics service is unavailable").to_json(), 502
+
+    if result is None:
+        return DepthResponse.err(message="No lyrics found").to_json(), 404
+
+    data = LyricsSchema.model_validate(result).model_dump()
+    return DepthResponse.ok(data=data).to_json(), 200
 
 
 # Song Data

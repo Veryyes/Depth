@@ -47,6 +47,37 @@ export function songAudioUrl(id: number): string {
   return `/api/song/${id}/data`;
 }
 
+// Lyrics for one track, as returned by GET /api/lyrics (from LRCLIB).
+export interface Lyrics {
+  id: number | null;
+  track_name: string;
+  artist_name: string;
+  album_name: string;
+  duration: number | null;
+  instrumental: boolean;
+  plain_lyrics: string | null;
+  synced_lyrics: string | null;
+  source: string;
+}
+
+export interface LyricsQuery {
+  track: string;
+  artist: string;
+  album?: string;
+  duration?: number;
+}
+
+// Look up lyrics for a track. Returns undefined when none are found (404) or
+// the service fails. See GET /api/lyrics. The backend caches results on disk.
+export async function fetchLyrics(query: LyricsQuery): Promise<Lyrics | undefined> {
+  try {
+    const response = await axios.get<DepthResponse<Lyrics>>('/api/lyrics', { params: query });
+    return response.data.data;
+  } catch {
+    return undefined;
+  }
+}
+
 // Fetch the current lobby's queued songs, resolved to song objects (with
 // titles). Uses the lobby_token cookie. See GET /api/queue.
 export async function fetchQueue(): Promise<Song[]> {
