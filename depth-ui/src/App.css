@@ -28,9 +28,9 @@
   color: #61dafb;
 }
 
-/* Lobby flow screens. Responsive: usable on phones, readable on a shared
-   big screen. The host typically shares a laptop to a TV; participants join
-   from phones. */
+/* Lobby flow screens. Colors and fonts come from the Evangelion UI theme
+   tokens (--eu-* and --eva-*) that EvaShell puts on the surrounding
+   .eu-shell. Responsive: usable on phones, readable on a shared big screen. */
 .screen {
   min-height: 100vh;
   display: flex;
@@ -40,25 +40,31 @@
   gap: 16px;
   padding: clamp(16px, 4vw, 48px);
   box-sizing: border-box;
-  background-color: #000000;
-  color: white;
+  color: var(--eu-ink);
 }
 
 .title {
   margin: 0;
-  font-size: clamp(1.6rem, 4vw, 3rem);
+  font-family: var(--eva-telop);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: clamp(1.8rem, 4vw, 3.2rem);
+  color: var(--eu-ink);
   text-align: center;
 }
 
 .home-logo {
   width: clamp(140px, 40vw, 280px);
   height: auto;
-  border-radius: 12px;
+  border: 1px solid var(--eu-border);
+  box-shadow: var(--eu-glow);
 }
 
 .button-column {
   display: flex;
   flex-direction: column;
+  align-items: center;
+  justify-content: center;
   gap: 16px;
   width: 100%;
   max-width: 360px;
@@ -87,14 +93,25 @@
 }
 
 .big-button {
-  font-size: 1.2rem;
+  font-family: var(--eva-telop);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 1.1rem;
   padding: 14px 28px;
   min-height: 48px; /* comfortable touch target on phones */
-  border: none;
-  border-radius: 8px;
-  background-color: #61dafb;
-  color: #000;
+  border: 1px solid var(--eu-border);
+  border-radius: 0;
+  background: var(--eu-accent);
+  color: var(--eu-accent-ink);
   cursor: pointer;
+  transition:
+    box-shadow 0.15s ease,
+    filter 0.15s ease;
+}
+
+.big-button:hover {
+  box-shadow: var(--eu-glow);
+  filter: brightness(1.08);
 }
 
 .big-button:disabled {
@@ -103,13 +120,20 @@
 }
 
 .secondary {
+  font-family: var(--eva-telop);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
   font-size: 1rem;
   padding: 12px 20px;
-  border-radius: 8px;
-  border: 1px solid #61dafb;
+  border-radius: 0;
+  border: 1px solid var(--eu-border);
   background: transparent;
-  color: #61dafb;
+  color: var(--eu-ink);
   cursor: pointer;
+}
+
+.secondary:hover {
+  box-shadow: var(--eu-glow);
 }
 
 .form {
@@ -125,13 +149,28 @@
   flex-direction: column;
   gap: 6px;
   text-align: left;
+  font-family: var(--eva-telop);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.85rem;
+  color: var(--eu-muted);
 }
 
 .field input {
+  font-family: var(--eva-mono);
   font-size: 1rem;
+  text-transform: none;
+  letter-spacing: normal;
   padding: 10px;
-  border-radius: 6px;
-  border: 1px solid #888;
+  border-radius: 0;
+  border: 1px solid var(--eu-border);
+  background: var(--eu-surface-2);
+  color: var(--eu-ink);
+}
+
+.field input:focus-visible {
+  outline: none;
+  box-shadow: var(--eu-glow);
 }
 
 .code-input {
@@ -139,19 +178,26 @@
   letter-spacing: 0.3em;
   font-size: 1.4rem;
   text-align: center;
+  color: var(--eu-accent);
 }
 
 .error {
-  color: #ff6b6b;
+  color: var(--eu-alert);
   margin: 0;
 }
 
+/* Lobby room: a full-screen stage. The title sits at the top, the song
+   area is centered, participants anchor to the bottom-left (scrollable),
+   and the join code to the bottom-right. Tuned for the host's shared
+   screen. */
 .lobby {
+  position: relative;
   min-height: 100vh;
-  background-color: #000000;
-  color: white;
+  color: var(--eu-ink);
   padding: clamp(12px, 3vw, 32px);
   box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
 }
 
 .lobby-header {
@@ -162,46 +208,93 @@
   gap: 12px;
 }
 
-.join-code {
-  font-size: clamp(1rem, 2.5vw, 1.5rem);
+/* The song area fills the space under the header and centers its content,
+   so the prompt sits dead-center. */
+.karaoke-center {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  text-align: center;
+  min-width: 0;
 }
 
-.join-code strong {
-  letter-spacing: 0.2em;
-  font-size: clamp(1.4rem, 5vw, 3rem);
+.prompt {
+  font-family: var(--eva-telop);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: clamp(1.4rem, 3.5vw, 2.4rem);
+  color: var(--eu-muted);
+  margin: 0;
 }
 
-.lobby-body {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 16px;
-  margin-top: 16px;
+/* Corner-anchored panels. */
+.corner {
+  position: fixed;
+  bottom: clamp(12px, 3vw, 32px);
+  z-index: 5;
+  background: var(--eu-surface);
+  border: 1px solid var(--eu-border-soft);
+  padding: 12px 14px;
 }
 
-/* On a wide screen (the host's shared display) show participants in a
-   sidebar next to the karaoke area. Phones get a single stacked column. */
-@media (min-width: 800px) {
-  .lobby-body {
-    grid-template-columns: minmax(200px, 260px) 1fr;
-  }
+.corner-bl {
+  left: clamp(12px, 3vw, 32px);
+  width: clamp(160px, 22vw, 240px);
+  max-height: 42vh;
+  overflow-y: auto;
+}
+
+.corner-br {
+  right: clamp(12px, 3vw, 32px);
+  text-align: right;
+}
+
+.participants h3 {
+  margin: 0 0 8px;
+  font-family: var(--eva-telop);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.85rem;
+  color: var(--eu-muted);
 }
 
 .participants ul {
   list-style: none;
   padding: 0;
+  margin: 0;
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .participants li {
-  background: #222;
-  padding: 6px 12px;
-  border-radius: 999px;
+  font-family: var(--eva-mono);
+  color: var(--eu-ink);
 }
 
-.karaoke {
-  min-width: 0; /* let the grid column shrink instead of overflowing */
+.join-code {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.join-code-label {
+  font-family: var(--eva-telop);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.8rem;
+  color: var(--eu-muted);
+}
+
+.join-code strong {
+  font-family: var(--eva-mono);
+  letter-spacing: 0.2em;
+  font-size: clamp(1.6rem, 4vw, 2.8rem);
+  color: var(--eu-accent);
+  text-shadow: var(--eu-glow);
 }
 
 /* Song list buttons: full width and tappable on phones. */
